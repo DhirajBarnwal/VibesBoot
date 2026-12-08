@@ -1,0 +1,31 @@
+---
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Remove default site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Add VibeBot site config
+  ansible.builtin.template:
+    src: vibebot.conf.j2
+    dest: /etc/nginx/sites-available/vibebot
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Enable VibeBot site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/vibebot
+    dest: /etc/nginx/sites-enabled/vibebot
+    state: link
+  notify: Reload nginx
+
+- name: Make sure Nginx is running
+  ansible.builtin.systemd:
+    name: nginx
+    state: started
+    enabled: true

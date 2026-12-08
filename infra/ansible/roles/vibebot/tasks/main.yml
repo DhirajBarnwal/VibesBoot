@@ -1,0 +1,68 @@
+---
+- name: Create app user
+  ansible.builtin.user:
+    name: "{{ app_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ app_dir }}"
+    create_home: false
+
+- name: Fetch the latest code from GitHub
+  ansible.builtin.git:
+    repo: "{{ repo_url }}"
+    dest: "{{ app_dir }}"
+    version: "{{ repo_branch }}"
+    force: true
+  notify: Restart vibebot
+
+- name: Write server .env file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_dir }}/server/.env"
+    owner: "{{ app_user }}"
+    mode: "0600"
+  no_log: true
+  notify: Restart vibebot
+
+- name: Install server dependencies
+  ansible.builtin.command: npm install --omit=dev
+  args:
+    chdir: "{{ app_dir }}/server"
+  register: server_npm
+  changed_when: "'added' in server_npm.stdout or 'changed' in server_npm.stdout"
+  notify: Restart vibebot
+
+- name: Install client dependencies
+  ansible.builtin.command: npm install
+  args:
+    chdir: "{{ app_dir }}/client"
+  register: client_npm
+  changed_when: "'added' in client_npm.stdout or 'changed' in client_npm.stdout"
+
+- name: Build the React client
+  ansible.builtin.command: npm run build
+  args:
+    chdir: "{{ app_dir }}/client"
+  changed_when: true
+
+- name: Give the app user ownership of the app folder
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0755"
+    recurse: true
+
+- name: Install systemd service
+  ansible.builtin.template:
+    src: vibebot.service.j2
+    dest: /etc/systemd/system/vibebot.service
+    mode: "0644"
+  notify: Restart vibebot
+
+- name: Start and enable the service
+  ansible.builtin.systemd:
+    name: vibebot
+    state: started
+    enabled: true
+    daemon_reload: true

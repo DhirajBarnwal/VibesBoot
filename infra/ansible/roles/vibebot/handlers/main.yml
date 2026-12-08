@@ -1,0 +1,6 @@
+---
+- name: Restart vibebot
+  ansible.builtin.systemd:
+    name: vibebot
+    state: restarted
+    daemon_reload: true

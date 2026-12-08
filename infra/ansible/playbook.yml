@@ -1,0 +1,25 @@
+---
+- name: Deploy VibeBot (MERN) to the server
+  hosts: web
+  become: true
+  vars_files:
+    - vars.yml
+  roles:
+    - common
+    - nodejs
+    - vibebot
+    - nginx
+
+  post_tasks:
+    - name: Health check through Nginx
+      ansible.builtin.uri:
+        url: "http://localhost/api/health"
+        return_content: true
+      register: health
+      retries: 5
+      delay: 3
+      until: health.status == 200
+
+    - name: Show result
+      ansible.builtin.debug:
+        msg: "VibeBot is live. Health check says: {{ health.content }}"

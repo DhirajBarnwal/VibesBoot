@@ -1,0 +1,14 @@
+# Copy this file to vars.yml and fill it in. Never commit vars.yml.
+repo_url: "https://github.com/YOUR-USERNAME/vibebot.git"
+repo_branch: "main"
+
+app_dir: /opt/vibebot
+app_user: vibebot
+app_port: 5000
+
+mongo_uri: "mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/vibebot?retryWrites=true&w=majority"
+ai_provider: gemini
+gemini_api_key: "your-gemini-key"
+gemini_model: "gemini-2.5-flash"
+anthropic_api_key: ""
+claude_model: "claude-sonnet-5-5"
